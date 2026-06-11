@@ -4,6 +4,7 @@ function Registration() {
   const [form, setForm] = useState({ name: '', email: '', company: '' })
   const [errors, setErrors] = useState({})
   const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   function validate() {
     const newErrors = {}
@@ -25,14 +26,35 @@ function Registration() {
     }
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     const newErrors = validate()
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors)
       return
     }
-    setSubmitted(true)
+
+    setSubmitting(true)
+
+    // Submit to Netlify Forms
+    const formData = new FormData()
+    formData.append('form-name', 'registration')
+    formData.append('name', form.name)
+    formData.append('email', form.email)
+    formData.append('company', form.company)
+
+    try {
+      await fetch('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(formData).toString(),
+      })
+      setSubmitted(true)
+    } catch (err) {
+      alert('Something went wrong. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   if (submitted) {
@@ -61,7 +83,17 @@ function Registration() {
         <p className="registration-subtitle">
           Spots are limited — secure yours today. It's completely free!
         </p>
-        <form className="reg-form" onSubmit={handleSubmit} noValidate>
+        <form
+          className="reg-form"
+          name="registration"
+          method="POST"
+          data-netlify="true"
+          onSubmit={handleSubmit}
+          noValidate
+        >
+          {/* Required hidden field for Netlify Forms */}
+          <input type="hidden" name="form-name" value="registration" />
+
           <div className="form-group">
             <label htmlFor="name">Full Name</label>
             <input
@@ -104,8 +136,8 @@ function Registration() {
             {errors.company && <span className="error-text">{errors.company}</span>}
           </div>
 
-          <button type="submit" className="btn-primary btn-submit">
-            Secure My Spot
+          <button type="submit" className="btn-primary btn-submit" disabled={submitting}>
+            {submitting ? 'Submitting...' : 'Secure My Spot'}
           </button>
         </form>
       </div>
